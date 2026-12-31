@@ -2,7 +2,7 @@
 
 These are the films Distillery was built on, weak ones included. Each failure changed the engine, and the next film was made again from nothing. Read them in order and you can see it learn.
 
-They are studies, made without the companies involved. The verdicts are one person's, watching with the sound on. Films marked *in the studio* were made by the app from a short brief. The others were made by Claude working with the engine in its repository.
+They are studies, made without the companies involved, except Mikraz, which belongs to the maker of Distillery. The verdicts are one person's, watching with the sound on. Films marked *in the studio* were made by the app from a short brief. The others were made by Claude working with the engine in its repository.
 
 The files are on the [films branch](https://github.com/IstiqlalBhat/motion-distillery/tree/films/films).
 
@@ -147,6 +147,21 @@ Made by a fresh Claude that had only the skills to go on.
 - **Fails:** The interface scenes are plain.
 
 [Watch it](https://cdn.jsdelivr.net/gh/IstiqlalBhat/motion-distillery@main/docs/films/supabase.mp4), or [read its source](../films/supabase)
+
+## Mikraz
+
+A virtual fitting room, and the first film the engine made from a product's real site.
+
+### Mikraz
+
+<a href="https://cdn.jsdelivr.net/gh/IstiqlalBhat/motion-distillery@films/films/mikraz-1.mp4"><img src="media/gallery/mikraz-1.webp" width="480" alt="A frame from Mikraz"></a>
+
+Made by Claude with the engine, from the site's own logo, clothes and landscapes.
+
+- **Works:** A red ball of wool, the dot on the logo's i, carries it. It becomes a washing line, changes the clothes and ends up back in the name.
+- **Fails:** Two lines of text overlap for a moment as the clothes change, and the first line is on screen too briefly.
+
+[Watch it](https://cdn.jsdelivr.net/gh/IstiqlalBhat/motion-distillery@films/films/mikraz-1.mp4), or [the second version](https://cdn.jsdelivr.net/gh/IstiqlalBhat/motion-distillery@films/films/mikraz-2.mp4), with two calmer joins between scenes
 
 ## Living pictures
 
