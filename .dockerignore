@@ -1,0 +1,15 @@
+.git
+**/node_modules
+.venv
+work
+legacy
+research
+tests
+# Films are the customer's own. None ships with the engine.
+films
+**/takes
+**/*.key
+.env*
+distillery.env
+docs/films
+docs/media

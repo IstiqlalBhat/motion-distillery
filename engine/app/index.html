@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Distillery</title>
+<link rel="icon" href="data:,">
+<script type="importmap">{"imports":{"harfbuzzjs":"/engine/node_modules/harfbuzzjs/dist/index.mjs"}}</script>
+<style>
+@font-face{font-family:UI;src:url(/engine/fonts/instrument.ttf);font-weight:400 700;font-stretch:75% 100%}
+@font-face{font-family:Mark;src:url(/engine/fonts/googlesansflex.ttf);font-weight:1 1000}
+:root{--bg:#1c1c1c;--panel:#242424;--line:#383838;--text:#ededed;--dim:#a3a3a3;--hot:#ffd60a;--ink:#141414;--bad:#ff8a75;--mark:#ff7a66;color-scheme:dark}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font:400 14px/1.45 UI,system-ui,sans-serif;display:grid;grid-template:minmax(0,1fr)/212px minmax(0,1fr) 316px;overflow:hidden}
+button,textarea,select,input{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0;padding:0}[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+.btn{height:34px;padding:0 14px;border-radius:6px;background:#3a3a3a;font-weight:500;white-space:nowrap}.btn:hover{background:#464646}.btn.go{background:var(--hot);color:var(--ink);font-weight:600}.btn.go:hover{background:#ffe04a}.btn:disabled{opacity:.45;cursor:default}
+aside{background:var(--panel);display:flex;flex-direction:column;min-height:0;min-width:0}
+#lib{border-right:1px solid var(--line)}#side{border-left:1px solid var(--line)}
+#lib h1{font:620 21px/1 Mark;letter-spacing:-.03em;margin:20px 16px 18px}
+#new{margin:0 16px 18px}
+#films{overflow:auto;flex:1;padding:0 8px 16px}
+.film{display:block;width:100%;text-align:left;padding:8px;border-radius:8px;margin-bottom:4px}.film:hover{background:#2e2e2e}.film[aria-current=true]{background:#3a3a3a}
+.film video,.film i{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:4px;background:#111}.film span{display:block;margin-top:7px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+main{display:flex;flex-direction:column;min-width:0;min-height:0}
+#stage{touch-action:none;flex:1;min-height:0;display:grid;place-items:center;padding:20px;position:relative}
+#stage>video,#stage>canvas{max-width:100%;max-height:100%;grid-area:1/1;background:#000;display:block;object-fit:contain}#stage>canvas{width:100%;height:100%;background:none}
+#wait{color:var(--dim);grid-area:1/1}
+#bar{display:flex;align-items:center;gap:12px;padding:0 20px 14px}#bar .gap{flex:1}
+#play{width:34px;height:34px;border-radius:50%;background:var(--text);color:var(--ink);display:grid;place-items:center;flex:none}#play svg{width:14px;height:14px;fill:currentColor}
+#clock{font-variant-numeric:tabular-nums;min-width:96px;white-space:nowrap}#clock span{color:var(--dim)}
+#stale{color:var(--dim)}
+#time{height:148px;border-top:1px solid var(--line);background:#181818;position:relative;touch-action:none;cursor:text;flex:none}#time canvas{position:absolute;inset:0;width:100%;height:100%}
+#make{max-width:640px;width:100%;margin:auto;padding:24px}
+#make h2{font:560 34px/1.08 Mark;letter-spacing:-.035em;margin:0 0 20px}
+textarea{width:100%;resize:none;background:#2c2c2c;border:1px solid var(--line);border-radius:8px;padding:12px;line-height:1.5}textarea:focus{outline:0;border-color:#8a8a8a}::placeholder{color:#8f8f8f}
+#make textarea{height:168px;font-size:16px;padding:16px}
+.row{display:flex;gap:16px;align-items:end;margin-top:16px;flex-wrap:wrap}.row label{color:var(--dim);display:grid;gap:5px}.row .btn{margin-left:auto}
+select{height:34px;border-radius:6px;background:#2c2c2c;border:1px solid var(--line);padding:0 8px;color:var(--text)}
+#look{color:var(--dim);margin:14px 0 0}#look span:empty{display:none}#ears{color:var(--dim);margin:14px 0 0}.lk{color:var(--text);text-decoration:underline}
+#err{color:var(--bad);margin:14px 0 0}
+#feed{flex:1;overflow:auto;padding:18px 16px}#feed h2{font-size:15px;font-weight:600;margin:0 0 10px}
+.n{display:grid;grid-template-columns:46px 1fr;gap:4px 8px;width:100%;text-align:left;padding:9px 0;border-top:1px solid var(--line)}.n:hover b{color:var(--hot)}.n b{font-weight:500;font-variant-numeric:tabular-nums;color:var(--dim)}.n small{grid-column:2;font-size:13px;color:var(--dim)}
+.l{margin:0 0 9px;overflow-wrap:anywhere;white-space:pre-wrap}.l.do{color:var(--dim)}.l.fail{color:var(--bad)}.l.note{padding-left:12px;border-left:2px solid var(--line)}
+#prog{height:3px;background:var(--line);flex:none}#prog i{display:block;height:100%;background:var(--hot);width:0}
+#say{border-top:1px solid var(--line);padding:14px 16px 16px}#say textarea{height:62px}#send{width:100%;margin-top:10px}#stop{width:100%}
+#feed section{margin-bottom:22px}#feed section>p{margin:0 0 10px;color:var(--dim)}kbd{font:inherit;color:var(--text);background:#3a3a3a;border-radius:4px;padding:1px 6px}
+.part{padding:10px 0 12px;border-top:1px solid var(--line)}.part header{display:flex;gap:9px;align-items:center;margin-bottom:7px;font-variant-numeric:tabular-nums}.part header button:hover{color:var(--hot)}.part header .x{margin-left:auto;color:var(--dim)}.part i{font-style:normal;font-weight:600;font-size:12px;min-width:20px;height:20px;line-height:20px;text-align:center;border-radius:4px;background:#4a4a4a}.part.on i{background:var(--mark);color:var(--ink)}
+.part textarea{height:64px;padding:8px 10px;display:block}.part p{margin:0 0 6px;overflow-wrap:anywhere}.part p.was{color:var(--dim)}.part p.no{color:var(--bad)}.part footer{display:flex;gap:14px;margin-top:8px}
+#pen{position:absolute;border:2px solid var(--mark);border-radius:3px;pointer-events:none}#pen b{position:absolute;left:-2px;bottom:100%;font-size:12px;font-weight:600;line-height:18px;padding:0 6px;background:var(--mark);color:var(--ink);border-radius:3px 3px 0 0}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:20px;width:380px}dialog::backdrop{background:#0009}dialog h2{margin:0 0 14px;font-size:17px;font-weight:600}dialog .opt{display:block;width:100%;text-align:left;padding:11px 0;border-top:1px solid var(--line);color:var(--text);text-decoration:none}dialog .opt:hover{color:var(--hot)}dialog form[method]{margin-top:14px;text-align:right}
+#tune{margin:12px 16px 16px;flex:none}#snd{width:460px}#snd section{padding:16px 0;border-top:1px solid var(--line);display:grid;gap:12px;justify-items:start}#snd b{font-weight:600}#snd p{margin:4px 0 0;color:var(--dim)}#snd p a,#snd p b,#snd code{color:var(--text)}#snd code{font-size:12px}.kf{display:flex;gap:8px;margin:0;width:100%}.kf input{flex:1;min-width:0;height:34px;border-radius:6px;background:#2c2c2c;border:1px solid var(--line);padding:0 10px}#snd #se{color:var(--bad);margin:0 0 12px}
+#dis{width:460px}#df{display:grid;gap:14px}#df p{margin:0;color:var(--dim)}#df label{display:grid;gap:5px;color:var(--dim)}#df input,#df textarea{color:var(--text);min-width:0}#dn{height:34px;border-radius:6px;background:#2c2c2c;border:1px solid var(--line);padding:0 10px}#df .btn{justify-self:start}#dw{max-height:220px;overflow:auto;margin-bottom:12px}#de{color:var(--bad);margin:12px 0 0}#dm{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}#dm b{font-weight:600}#dm div div{display:flex;justify-content:space-between;gap:12px;padding-top:8px}::file-selector-button{font:inherit;color:inherit;height:30px;border:0;border-radius:6px;background:#3a3a3a;padding:0 12px;margin-right:10px;cursor:pointer}
+@media(max-width:1000px){body{grid-template:auto minmax(0,1fr) minmax(0,40%)/minmax(0,1fr)}#lib{border:0;border-bottom:1px solid var(--line);flex-direction:row;align-items:center}#lib h1{margin:12px 16px}#new{margin:0}#films{display:flex;padding:6px 10px;overflow:auto}.film{width:104px;flex:none;margin:0;padding:4px}.film span{display:none}#tune{margin:0 10px}#side{border:0;border-top:1px solid var(--line)}#time{height:96px}#stage{padding:10px}#say textarea{height:44px}#bar{flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<aside id="lib"><h1>Distillery</h1><button id="new" class="btn">New film</button><nav id="films" aria-label="Films"></nav><button id="tune" class="btn">Accounts</button></aside>
+<main>
+  <form id="make" hidden>
+    <h2>What should the film say?</h2>
+    <textarea id="brief" aria-label="Brief" placeholder="A launch film for supabase.com. Fast, green, letters that behave like objects."></textarea>
+    <div class="row"><label>Made by<select id="agent"></select></label><label>Length<select id="secs"><option value="10">10 s</option><option value="20" selected>20 s</option><option value="30">30 s</option><option value="45">45 s</option></select></label><label>Frame<select id="size"><option value="1920x1080">Wide</option><option value="1080x1920">Tall</option><option value="1080x1080">Square</option></select></label><label>Care<select id="care"><option value="">Normal</option><option value="high">High</option><option value="best">Best, slowest</option></select></label><label>Style<select id="style"></select></label><button class="btn go">Make film</button></div>
+    <p id="look"><span></span> <button type="button" class="lk" id="learn">Distill videos into a style</button></p>
+    <p id="ears" hidden>No OpenAI key is saved, so the music and effects will be measured but nobody will listen to them. <button type="button" class="lk">Add a key</button></p>
+    <p id="err" role="alert" hidden></p>
+  </form>
+  <div id="stage"><video id="vid" playsinline></video><canvas id="live"></canvas><p id="wait" hidden></p><div id="pen" hidden><b></b></div></div>
+  <div id="bar"><button id="play" aria-label="Play"></button><div id="clock"></div><button id="mark" class="btn">Mark a part</button><div class="gap"></div><select id="ver" aria-label="Version" hidden></select><button id="back" class="btn" hidden>Go back to this version</button><span id="stale" hidden>Changed since the last render</span><button id="build" class="btn" hidden>Render</button><button id="tunes" class="btn" hidden>New music</button><button id="share" class="btn">Export</button></div>
+  <div id="time" role="slider" tabindex="0" aria-label="Time" aria-valuemin="0"><canvas></canvas></div>
+</main>
+<aside id="side"><div id="prog" hidden><i></i></div><div id="feed" aria-live="polite"></div>
+  <form id="say"><textarea id="msg" aria-label="The whole film" placeholder="Anything about the whole film?"></textarea><button id="send" class="btn go">Rework the film</button><button id="stop" type="button" class="btn" hidden>Stop</button></form></aside>
+<dialog id="exp"><h2>Export</h2><a class="opt" id="dl" download>Video, MP4</a><button class="opt" data-to="effectcraft">EffectCraft project</button><button class="opt" data-to="hyperframes">HyperFrames composition</button><form method="dialog"><button class="btn">Cancel</button></form></dialog>
+<dialog id="snd"><h2>Accounts</h2>
+  <section id="cs"><div><b>ChatGPT</b><p id="cx"></p></div><button class="btn go" id="in">Sign in with ChatGPT</button></section>
+  <section><div><b>Claude</b><p id="ax"></p></div><form class="kf" data-who="claude"><input type="password" autocomplete="off" spellcheck="false" aria-label="Claude API key" placeholder="Claude API key"><button class="btn">Save</button></form><button class="btn" data-drop="claude" hidden>Remove key</button></section>
+  <section><div><b>OpenAI key</b><p id="kx"></p></div><form class="kf" data-who="openai"><input type="password" autocomplete="off" spellcheck="false" aria-label="OpenAI API key" placeholder="OpenAI API key"><button class="btn">Save</button></form><button class="btn" data-drop="openai" hidden>Remove key</button></section>
+  <p id="se" role="alert" hidden></p><form method="dialog"><button class="btn">Done</button></form></dialog>
+<dialog id="dis"><h2>Distill videos into a style</h2>
+  <form id="df"><p>Add up to 8 videos of one kind. What they share becomes a style that new films can be made in. The videos are deleted afterwards.</p>
+    <label>Name<input id="dn" maxlength="40" required autocomplete="off"></label><label>Videos<input id="dv" type="file" multiple accept="video/mp4,video/quicktime,video/webm,.mkv"></label><label id="dlb">Links, one on each line<textarea id="links" rows="3" spellcheck="false" placeholder="https://"></textarea></label><button class="btn go">Distill</button></form>
+  <div id="dw" hidden aria-live="polite"></div><button id="ds" class="btn" hidden>Stop</button>
+  <p id="de" role="alert" hidden></p><section id="dm" hidden><b>Your styles</b><div></div></section><form method="dialog"><button class="btn">Close</button></form></dialog>
+<audio id="aud" preload="auto"></audio>
+<script type="module">
+import { open } from '/engine/player/player.js';
+const $ = s => document.querySelector(s), vid = $('#vid'), live = $('#live'), aud = $('#aud'), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e };
+let S = { films: [], agents: {} }, F = null, P = null, mode = 'video', t = 0, playing = false, wave = null, es = null, last = 0, t0 = 0, token = 0;
+const ICON = { play: '<svg viewBox="0 0 14 14"><path d="M2.5 1v12l10-6z"/></svg>', pause: '<svg viewBox="0 0 14 14"><path d="M2 1h3.6v12H2zM8.4 1H12v12H8.4z"/></svg>' };
+const api = async (p, b) => { const r = await fetch('/api/' + p, b ? { method: 'POST', body: JSON.stringify(b) } : {}), j = await r.json(); if (!r.ok) throw Error(j.error); return j };
+const at = x => x.toFixed(2).padStart(5, '0');
+
+function library() {
+  const box = $('#films'); box.replaceChildren(...S.films.map(f => { const b = el('button', 'film'); b.setAttribute('aria-current', F?.name === f.name && $('#make').hidden); let v; if (f.video) { v = el('video'); v.muted = true; v.preload = 'metadata'; v.src = `/films/${f.name}/film.mp4?v=${f.video}#t=${Math.max(0, f.dur - .3).toFixed(1)}` } else v = el('i'); b.append(v, el('span', '', f.title)); b.title = f.title; b.onclick = () => { location.hash = f.name }; return b }));
+}
+function show(making) { for (const s of ['#stage', '#bar', '#time', '#side']) $(s).hidden = making; $('#make').hidden = !making; document.body.style.gridTemplateColumns = making && innerWidth > 1000 ? '212px minmax(0,1fr) 0' : '' }
+async function refresh() { S = await api('state'); const a = $('#agent'); a.replaceChildren(...[['claude', 'Claude Code'], ['codex', 'Codex']].map(([v, n]) => { const o = el('option', '', S.agents[v] === 'ready' ? n : n + (S.agents[v] === 'none' ? ' (not installed)' : ' (not connected)')); o.value = v; o.disabled = S.agents[v] !== 'ready'; return o })); if (S.agents.claude !== 'ready' && S.agents.codex === 'ready') a.value = 'codex'; library(); tuned(); manners() }
+
+async function select(name, keep, v) { // v: an earlier version, to watch or compare
+  const f = S.films.find(f => f.name === name); if (!f) { pause(); F = null; show(true); library(); $('#brief').focus(); return }
+  const mine = ++token, same = F?.name === name; pause(); until = null; F = dress(f, v); show(false); library(); if (!same) { t = 0; P = null; load() } if (!same || v !== seenV) wave = null; seenV = v; document.title = f.title + ' · Distillery';
+  mode = f.video && F.fresh ? 'video' : 'live'; vid.hidden = mode !== 'video'; live.hidden = mode !== 'live'; $('#wait').hidden = true; $('#stale').hidden = $('#build').hidden = F.old || !f.source || mode === 'video' || !!f.job; $('#share').disabled = !f.video; $('#share').hidden = F.old; $('#tunes').hidden = F.old || !S.chatgpt || !f.order || !!f.job; $('#time').ariaValueMax = F.dur;
+  $('#mark').hidden = F.old || !!f.job || !F.dur; $('#back').hidden = !F.old || !!f.job; const s = $('#ver'); s.hidden = !f.versions.length || !!f.job; s.replaceChildren(...[...f.versions.map(x => x.n), f.version].map(n => { const o = el('option', '', `Version ${n}` + (f.back[n] ? `, same as ${f.back[n]}` : '') + (n === f.version ? ', latest' : '')); o.value = n; return o })); s.value = v || f.version;
+  if (f.job) follow(f.job); else if (!keep || !pinned) notes(); else drafts(); draw(); paint();
+  if (mode === 'video') { vid.src = `${F.base}/film.mp4?v=${F.video}`; vid.currentTime = keep ? t : 0 } else { vid.removeAttribute('src'); await preview(mine) }
+  if (F.score || F.video) sound(mine, F.score ? `${F.base}/score.wav?v=${F.score}` : `${F.base}/film.mp4?v=${F.video}`);
+}
+let until = null, seenV, pinned = null; // where a part that is being compared ends, the version on screen, and the round whose answers stay beside it
+const dress = (f, v) => { const o = v && f.versions.find(x => x.n === v); return o ? { ...f, ...o, base: `/films/${f.name}/versions/${v}`, fresh: true, old: true } : { ...f, base: `/films/${f.name}` } };
+async function preview(mine) {
+  const f = F, w = $('#wait'); live.hidden = true; w.hidden = false; w.textContent = f.source ? 'Loading' : 'The first frames appear here'; if (!f.source) return; aud.src = f.score ? `/films/${f.name}/score.wav?v=${f.score}` : '';
+  try { const c = document.createElement('canvas'), p = await open(c, { film: `/films/${f.name}/film.js`, scale: Math.min(1, 960 / f.w), version: f.source }); if (mine !== token) return; P = p; live.width = c.width; live.height = c.height; P.paint = (t, b) => { P.draw(t, b); live.getContext('2d').drawImage(c, 0, 0) }; F.dur ||= p.film.dur; if (!F.shots.length) { F.shots = p.film.shots; F.marks = p.film.marks || []; F.bpm = p.film.bpm } live.hidden = false; w.hidden = true; P.paint(t, true); draw(); paint() }
+  catch (e) { if (mine === token) w.textContent = f.job ? 'The film is being written' : e.message }
+}
+async function sound(mine, url) {
+  try { const b = await (await fetch(url)).arrayBuffer(), a = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(b), d = a.getChannelData(0), n = 1200, k = Math.floor(d.length / n); if (mine !== token) return; wave = Float32Array.from({ length: n }, (_, i) => { let m = 0; for (let j = i * k; j < (i + 1) * k; j += 7) m = Math.max(m, Math.abs(d[j])); return m }); draw() } catch { }
+}
+
+// transport
+function play() { if (!F?.dur) return; if (until && t >= until - .03) until = null; if (t > F.dur - .05) seek(0); playing = true; if (mode === 'video') vid.play(); else { t0 = performance.now() - t * 1000; if (F.score) { aud.currentTime = t; aud.play() } } tick(); paint() }
+function pause() { playing = false; vid.pause(); aud.pause(); paint(); if (mode === 'live') P?.paint?.(t, true) }
+function seek(x) { until = null; t = Math.min(Math.max(0, x), (F?.dur || 0) - .001); if (mode === 'video') vid.currentTime = t + 1e-4; else { if (playing) { t0 = performance.now() - t * 1000; aud.currentTime = t } else { cancelAnimationFrame(last); last = requestAnimationFrame(() => P?.paint?.(t, true)) } } draw(); paint() }
+function tick() { if (!playing) return; if (mode === 'video') t = vid.currentTime; else { t = F.score && !aud.paused ? aud.currentTime : (performance.now() - t0) / 1000; if (t < F.dur) P?.paint?.(t, false) } if (until && t >= until) { t = until; until = null; return pause(), draw() } if (t >= F.dur - .02) { t = F.dur - .001; return pause(), draw() } draw(); paint(); requestAnimationFrame(tick) }
+function paint() { const b = $('#play'), w = playing ? 'pause' : 'play'; if (b.dataset.s !== w) { b.dataset.s = w; b.innerHTML = ICON[w]; b.ariaLabel = playing ? 'Pause' : 'Play' } $('#clock').replaceChildren(at(t), el('span', '', ' / ' + at(F?.dur || 0))); pen(); const s = $('#time'); s.ariaValueNow = t.toFixed(2); s.ariaValueText = `${t.toFixed(2)} seconds` }
+
+// timeline: shots, contacts, sound, on one ruler
+function draw() {
+  const c = $('#time canvas'), r = c.getBoundingClientRect(), q = devicePixelRatio || 1; if (!F?.dur || !r.width) return; if (c.width !== Math.round(r.width * q)) c.width = Math.round(r.width * q); if (c.height !== Math.round(r.height * q)) c.height = Math.round(r.height * q);
+  const g = c.getContext('2d'), W = r.width, H = r.height, L = 20, X = s => L + s / F.dur * (W - 2 * L), top = 26, sh = 28, mid = top + sh + 20, wy = (mid + 14 + H) / 2 - 4; g.setTransform(q, 0, 0, q, 0, 0); g.clearRect(0, 0, W, H); g.font = '500 12px UI'; g.textBaseline = 'middle';
+  const beat = 60 / (F.bpm || 120); g.fillStyle = '#2b2b2b'; for (let i = 0; i * beat <= F.dur; i++) if (i % 4 === 0) g.fillRect(X(i * beat), mid - 12, 1, H);
+  for (const s of F.shots) { const a = X(s.from), z = X(s.to), on = t >= s.from && t < s.to; g.fillStyle = on ? '#5a5a5a' : '#353535'; g.beginPath(); g.roundRect(a + 1, top, z - a - 2, sh, 4); g.fill(); g.save(); g.clip(); g.fillStyle = on ? '#fff' : '#b5b5b5'; g.fillText(s.name, a + 9, top + sh / 2 + 1); g.restore() }
+  g.fillStyle = '#d6d6d6'; for (const m of F.marks) g.fillRect(X(m.t) - .75, mid - 6, 1.5, 12);
+  if (wave) { g.fillStyle = '#6d6d6d'; const n = Math.floor((W - 2 * L) / 3), a = (H - mid - 22) / 2; for (let i = 0; i < n; i++) { let v = 0; for (let j = Math.floor(i / n * wave.length); j < (i + 1) / n * wave.length; j++) v = Math.max(v, wave[j]); v = Math.max(.6, v * a * 1.15); g.fillRect(L + i * 3, wy - v, 2, v * 2) } }
+  for (const [i, m] of parts().entries()) if (m.from !== undefined) { const a = X(m.from), z = X(m.to), on = m === A; g.fillStyle = on ? '#ff7a6638' : '#ff7a661c'; g.fillRect(a, 4, z - a, H - 8); g.fillStyle = on ? '#ff7a66' : '#a85448'; g.beginPath(); g.roundRect(a, 4, Math.max(z - a, 18), 17, 3); g.fill(); g.fillRect(a, 4, 2, H - 8); g.fillRect(z - 2, 4, 2, H - 8); g.fillStyle = on ? '#141414' : '#fff'; g.fillText(i + 1, a + 6, 13) }
+  g.fillStyle = getComputedStyle(document.body).getPropertyValue('--hot'); g.fillRect(X(t) - 1, 4, 2, H - 8);
+}
+
+// the right side: what the review found, or what the agent is doing
+function notes() {
+  if (es) { es.close(); es = null } const f = F, box = $('#feed'), v = f.old ? f.n : f.version; $('#prog').hidden = $('#stop').hidden = true; $('#msg').hidden = $('#send').hidden = false; pinned = f.rounds.find(r => r.to === v && r.state === 'done') || null;
+  const mine = el('section'), won = el('section'), rev = el('section'); mine.id = 'mine'; box.replaceChildren(mine); drafts(); if (pinned) { box.append(won); answered(won, pinned) } if (f.old) return;
+  box.append(rev); if (!f.notes.length) { rev.append(el('h2', '', f.video ? 'The review found nothing to fix' : 'Not reviewed yet')); return }
+  rev.append(el('h2', '', f.notes.length === 1 ? '1 review note' : f.notes.length + ' review notes')); for (const n of f.notes) { const b = el('button', 'n'); b.append(el('b', '', at(n.t)), el('span', '', n.what), el('small', '', n.fix)); b.onclick = () => { pause(); seek(n.t) }; rev.append(b) }
+}
+
+// what the person does not like: parts of the film, each with a few words, kept in this browser until they are sent
+let D = { notes: [], all: '' }, A = null, resume = false;
+const parts = () => F && !F.old && !F.job ? D.notes : [], store = () => { try { localStorage.setItem('notes:' + F.name, JSON.stringify(D)) } catch { } };
+function load() { A = null; try { D = { notes: [], all: '', ...JSON.parse(localStorage.getItem('notes:' + F.name) || '{}') } } catch { D = { notes: [], all: '' } } $('#msg').value = D.all }
+function unsent() { const r = F.rounds.at(-1); if (r?.state !== 'stopped' || D.seen === r.at || F.job) return false; D.seen = r.at; if (!D.notes.length && !D.all) { D.notes = r.notes.filter(n => n.from !== undefined); $('#msg').value = D.all = r.notes.filter(n => n.from === undefined).map(n => n.text).join('\n') } store(); return true }
+const span = m => `${at(m.from)} to ${at(m.to)}`;
+function count() { const n = D.notes.filter(m => m.text.trim()).length; $('#send').textContent = n ? `Rework ${n} part${n > 1 ? 's' : ''}` : 'Rework the film'; $('#send').disabled = !F || !!F.old || !(n || D.all.trim()); $('#msg').disabled = !!F?.old }
+let left = false;
+function drafts() {
+  const box = $('#mine'); if (!box) return count(); if (unsent()) left = F.name; box.replaceChildren(); count(); if (F.old) { box.hidden = !!pinned; box.append(el('h2', '', `Version ${F.n}`), el('p', '', 'Go back to this version to change it.')); return } box.hidden = false;
+  box.append(el('h2', '', 'What don’t you like?')); if (left === F.name && D.notes.length + D.all.length) box.append(el('p', '', 'The last rework did not finish. The film is as it was, and your notes are still here.'));
+  if (!D.notes.length) { const p = el('p'); p.append('Press Mark a part, or ', el('kbd', '', 'N'), ', when something is wrong. Or drag over it on the picture. Mark as many parts as you want, then send them together.'); box.append(p) }
+  D.notes.forEach((m, i) => {
+    const d = el('div', 'part' + (m === A ? ' on' : '')), h = el('header'), go = el('button', '', span(m)), x = el('button', 'x', 'Remove'), w = el('textarea'); w.value = m.text; w.placeholder = 'What is wrong here?'; w.ariaLabel = `What is wrong from ${span(m)}`; w.maxLength = 2000; go.type = x.type = 'button'; go.title = 'Play this part';
+    go.onclick = () => { choose(m); part(m) }; x.onclick = () => { D.notes.splice(D.notes.indexOf(m), 1); if (A === m) A = null; store(); drafts(); draw(); pen() }; w.oninput = () => { m.text = w.value; store(); count() }; w.onfocus = () => { if (A !== m) { choose(m); if (t < m.from || t > m.to) { pause(); seek(m.from) } } };
+    w.onkeydown = e => { if (e.key === 'Escape' || (e.key === 'Enter' && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.isComposing)) { e.preventDefault(); e.stopPropagation(); w.blur(); if (e.key === 'Enter' && resume) { resume = false; play() } } };
+    h.append(el('i', '', i + 1), go, x); d.append(h, w); box.append(d); rows.set(m, { d, go, w });
+  });
+}
+const rows = new WeakMap;
+function choose(m) { A = m; for (const n of D.notes) rows.get(n)?.d.classList.toggle('on', n === m); draw(); pen() }
+function part(m) { pause(); seek(m.from); until = m.to; play() }
+function add(o, text = '') { const m = { text, from: +Math.max(0, o.from).toFixed(3), to: +Math.min(F.dur, o.to).toFixed(3), ...(o.box ? { box: o.box } : {}) }; D.notes.push(m); D.notes.sort((a, b) => a.from - b.from); A = m; store(); drafts(); draw(); pen(); return m }
+const write = m => { const w = rows.get(m).w; w.focus(); w.setSelectionRange(w.value.length, w.value.length); w.scrollIntoView({ block: 'nearest' }) };
+/** Someone who sees a fault while the film plays presses a moment late */
+function markHere(box) { if (!F?.dur || F.old || F.job) return; const was = playing; pause(); resume = was; write(add({ from: t - (was ? 1.5 : .75), to: t + (was ? .5 : .75), box })) }
+function pen(b) { // the box on the picture, while its part is on screen
+  const p = $('#pen'), i = parts().findIndex(m => m === A && m.box && t >= m.from - .01 && t <= m.to + .01), q = b || parts()[i]?.box, r = q && frame(); p.hidden = !r; if (!r) return; const s = $('#stage').getBoundingClientRect(); Object.assign(p.style, { left: r.x - s.x + q[0] * r.w + 'px', top: r.y - s.y + q[1] * r.h + 'px', width: q[2] * r.w + 'px', height: q[3] * r.h + 'px' }); p.firstChild.textContent = i + 1; p.firstChild.hidden = !!b
+}
+function frame() { const e = mode === 'video' ? vid : live, r = e.getBoundingClientRect(); if (!r.width || !F) return null; const k = Math.min(r.width / F.w, r.height / F.h), w = F.w * k, h = F.h * k; return { x: r.x + (r.width - w) / 2, y: r.y + (r.height - h) / 2, w, h } }
+
+// what became of each note, with the part before and after
+function answered(box, r) {
+  const wrong = r.answers?.filter(a => a.fixed === 'no').length; box.append(el('h2', '', `What changed in version ${r.to}`)); if (wrong) box.append(el('p', '', `A second look says ${wrong === 1 ? 'one note is' : wrong + ' notes are'} not solved yet.`));
+  r.notes.forEach((n, i) => {
+    const a = r.answers?.[i] || {}, d = el('div', 'part'), h = el('header'), f = el('footer'); h.append(el('i', '', i + 1), el('span', '', n.from === undefined ? 'The whole film' : span(n))); d.append(h, el('p', 'was', n.text), el('p', '', a.did || 'No answer was written for this note.')); if (a.fixed === 'no') d.append(el('p', 'no', a.why)); if (a.fixed === 'unsure') d.append(el('p', 'was', 'Stills cannot confirm this one. Play it and judge.'));
+    const look = (v, p) => { const b = el('button', 'lk', v === r.from ? 'Before' : 'After'); b.type = 'button'; b.onclick = async () => { const now = S.films.find(f => f.name === F.name); await select(F.name, true, v === now.version ? undefined : v); await ready(); part({ from: p.from ?? 0, to: p.to ?? F.dur }) }; return b }, still = el('button', 'lk', 'Still wrong'); still.type = 'button'; f.append(look(r.from, n), look(r.to, a.from === undefined ? n : a));
+    if (r.to === F.version && !F.old) { still.onclick = async () => { if (F.old) await select(F.name, true); if (n.from === undefined) { const m = $('#msg'); m.value = D.all = 'Still wrong: ' + n.text; store(); count(); m.focus() } else { pause(); seek(a.from ?? n.from); write(add(a.from === undefined ? n : a, 'Still wrong: ' + n.text)) } }; f.append(still) } d.append(f); box.append(d);
+  });
+}
+const ready = () => mode !== 'video' || vid.readyState > 1 ? 0 : new Promise(ok => { vid.addEventListener('loadeddata', ok, { once: true }); setTimeout(ok, 4000) });
+function follow(id) {
+  if (es) es.close(); const box = $('#feed'), name = F.name, w = $('#prog'); box.replaceChildren(); $('#msg').hidden = $('#send').hidden = true; pinned = null; const r = F.rounds.at(-1); if (r?.state === 'working') { const s = el('section'); s.append(el('h2', '', r.notes.length === 1 ? 'Working on your note' : `Working on your ${r.notes.length} notes`)); r.notes.forEach((n, i) => { const d = el('div', 'part'), h = el('header'); h.append(el('i', '', i + 1), el('span', '', n.from === undefined ? 'The whole film' : span(n))); d.append(h, el('p', 'was', n.text)); s.append(d) }); box.append(s) } const stop = $('#stop'); stop.hidden = false; stop.onclick = () => fetch('/api/jobs/' + id, { method: 'DELETE' }); let keep = null, seen = F.source;
+  es = new EventSource('/api/jobs/' + id); es.onmessage = e => { const l = JSON.parse(e.data); if (l.k === 'pct') { w.hidden = false; w.firstChild.style.width = l.text * 100 + '%'; return } if (l.k !== 'done') w.hidden = true; const end = box.scrollTop + box.clientHeight > box.scrollHeight - 40; box.append(el('p', 'l ' + l.k, l.text)); if (l.k === 'fail' || l.k === 'done') keep = l; if (end) box.scrollTop = 1e9 };
+  const look = setInterval(async () => { S = await api('state').catch(() => S); if (F?.name !== name) return clearInterval(look); const f = S.films.find(f => f.name === name); if (f && f.source !== seen && !playing) { seen = f.source; F = dress(f); mode = 'live'; vid.hidden = true; preview(++token) } }, 4000);
+  es.addEventListener('end', async () => { es.close(); clearInterval(look); w.hidden = true; const to = sent; sent = null; await refresh(); if (to && S.box && keep?.k === 'done' && keep.text !== 'Stopped') { location.assign(`/api/films/${name}/export/${to}`); keep = { k: 'done', text: 'Exported. The download has started.' } } if (F?.name !== name) return; await select(name, true); if (keep && (keep.k === 'fail' || !/^(Finished|Stopped)$/.test(keep.text))) $('#feed').prepend(el('p', 'l ' + keep.k, keep.text)) });
+}
+let sent = null; // the export to download when it is ready: a container's folders are out of reach
+async function start(path, b) { try { const r = await api(path, b); await refresh(); if (location.hash.slice(1) === r.name) await select(r.name, true); else location.hash = r.name } catch (e) { if (!$('#make').hidden) { $('#err').textContent = e.message; $('#err').hidden = false } else $('#feed').prepend(el('p', 'l fail', e.message)) } }
+
+// styles
+function manners(pickId) {
+  const s = $('#style'), was = pickId ?? s.value; s.replaceChildren(...[{ id: '', title: 'From the brief' }, ...S.styles].map(x => { const o = el('option', '', x.title); o.value = x.id; return o })); s.value = S.styles.some(x => x.id === was) ? was : ''; s.onchange = () => { $('#look span').textContent = S.styles.find(x => x.id === s.value)?.about || '' }; s.onchange();
+  $('#dlb').hidden = !S.links; const mine = S.styles.filter(x => x.own); $('#dm').hidden = !mine.length; $('#dm div').replaceChildren(...mine.map(x => { const d = el('div'), b = el('button', 'lk', 'Remove'); b.ariaLabel = `Remove ${x.title}`; b.onclick = async () => { if (b.textContent === 'Remove') { b.textContent = 'Remove for good?'; return } try { const r = await fetch('/api/styles/' + x.id, { method: 'DELETE' }); if (!r.ok) throw Error((await r.json()).error); await refresh() } catch (e) { dfail(e) } }; d.append(el('span', '', x.title), b); return d }));
+}
+const dfail = e => { $('#de').textContent = e.message; $('#de').hidden = false };
+function distilling(id, title) {
+  const w = $('#dw'); w.hidden = false; w.replaceChildren(); $('#df').hidden = true; $('#ds').hidden = false; $('#ds').onclick = () => fetch('/api/jobs/' + id, { method: 'DELETE' }); let last; const ev = new EventSource('/api/jobs/' + id);
+  ev.onmessage = e => { last = JSON.parse(e.data); if (last.k !== 'fail') w.append(el('p', 'l ' + last.k, last.text)); w.scrollTop = 1e9 };
+  ev.addEventListener('end', async () => { ev.close(); $('#ds').hidden = true; $('#df').hidden = false; w.hidden = true; const had = new Set(S.styles.map(x => x.id)); await refresh(); const got = S.styles.find(x => !had.has(x.id)) || S.styles.find(x => x.title === title); if (last?.k === 'fail') return dfail(Error(last.text)); if (got) { manners(got.id); $('#df').reset(); $('#dis').close() } });
+}
+$('#learn').onclick = () => { $('#de').hidden = true; if (!Object.values(S.agents).includes('ready')) return $('#tune').click(); $('#dis').showModal(); if (S.distilling && $('#dw').hidden) distilling(S.distilling) };
+$('#df').onsubmit = async e => {
+  e.preventDefault(); $('#de').hidden = true; const b = $('#df .btn'), files = [...$('#dv').files], links = S.links ? $('#links').value.split(/\s+/).filter(Boolean) : [], title = $('#dn').value.trim(); b.disabled = true;
+  try { if (!files.length && !links.length) throw Error('Add at least one video'); if (files.length + links.length > 8) throw Error('Use up to 8 videos'); const videos = [];
+    for (const [i, f] of files.entries()) { b.textContent = `Uploading ${i + 1} of ${files.length}`; const r = await fetch('/api/videos', { method: 'POST', body: f }), j = await r.json(); if (!r.ok) throw Error(j.error); videos.push(j.id) }
+    const r = await api('distill', { title, videos, links, agent: $('#agent').value }); distilling(r.job, title) } catch (e) { dfail(e) } finally { b.disabled = false; b.textContent = 'Distill' }
+};
+
+// accounts
+function tuned() {
+  const { codex: c, key: k, claude: a, link: l } = S.sound; $('#in').hidden = c === 'chatgpt' || c === 'none'; $('#ears').hidden = c !== 'chatgpt' || !!k;
+  const p = $('#cx'); if (l && c !== 'chatgpt') { const u = el('a', '', l.code ? 'Open the sign-in page' : 'No browser window? Open the sign-in page'); u.href = l.url; u.target = '_blank'; u.rel = 'noopener'; p.replaceChildren(u, ...(l.code ? [' and enter ', el('b', '', l.code)] : [])) }
+  else p.textContent = c === 'chatgpt' ? 'Signed in. Codex can direct films and make their music on your plan.' : c === 'none' ? 'Codex is not installed.' : c === 'key' ? 'Codex is on an API key, which cannot make music. Sign in with a paid plan.' : 'Directs films with Codex, and makes the music and effects. Needs a paid plan.';
+  $('#ax').textContent = a ? 'A key is saved.' : S.agents.claude === 'ready' ? S.box ? 'Signed in. Claude Code can direct films.' : 'Testing: films are directed by the Claude Code signed in on this computer.' : S.agents.claude === 'none' ? 'Claude Code is not installed.' : ''; $('#cs').hidden = !S.chatgpt; $('[data-to=effectcraft]').hidden = S.box;
+  if (!a && S.agents.claude === 'out') $('#ax').replaceChildren('Directs films with Claude Code. Use an API key, or sign in with your Claude account by running ', el('code', '', (S.box ? 'docker compose exec studio ' : '') + 'claude auth login'), ' in a terminal.');
+  $('#kx').textContent = k ? S.chatgpt ? 'A key is saved. A model listens to every take.' : 'A key is saved. Codex can direct films.' : S.chatgpt ? 'Directs films with Codex if you are not signed in with ChatGPT, and listens to every take of the music.' : 'Directs films with Codex.';
+  for (const [w, on] of [['claude', a], ['openai', k]]) { $(`[data-who=${w}]`).hidden = on || (w === 'claude' && S.agents.claude === 'none'); $(`[data-drop=${w}]`).hidden = !on }
+}
+const oops = e => { $('#se').textContent = e.message; $('#se').hidden = false }, tried = async f => { $('#se').hidden = true; try { await f() } catch (e) { oops(e) } await refresh() };
+$('#ears button').onclick = () => $('#tune').click();
+$('#tune').onclick = async () => { tuned(); $('#se').hidden = true; $('#snd').showModal(); S = await api('state?look'); await refresh() };
+$('#in').onclick = async e => { const b = e.target; b.disabled = true; b.textContent = 'Waiting for you to sign in'; const w = setInterval(async () => { const s = await api('state').catch(() => null); if (s && b.disabled) { S.sound = s.sound; tuned() } }, 1500); await tried(() => api('signin', {})); clearInterval(w); b.disabled = false; b.textContent = 'Sign in with ChatGPT' };
+document.querySelectorAll('.kf').forEach(f => f.onsubmit = async e => { e.preventDefault(); const i = f.querySelector('input'), v = i.value; i.value = ''; if (v.trim()) await tried(() => api('key/' + f.dataset.who, { key: v })) });
+document.querySelectorAll('[data-drop]').forEach(b => b.onclick = () => tried(() => fetch('/api/key/' + b.dataset.drop, { method: 'DELETE' })));
+$('#new').onclick = () => { location.hash = 'new' }; $('#play').onclick = () => playing ? pause() : play(); 
+$('#make').onsubmit = e => { e.preventDefault(); $('#err').hidden = true; if (!Object.values(S.agents).includes('ready')) return $('#tune').click(); start('make', { text: $('#brief').value, agent: $('#agent').value, care: $('#care').value, style: $('#style').value, seconds: +$('#secs').value, size: $('#size').value }) };
+$('#say').onsubmit = async e => { e.preventDefault(); const list = D.notes.filter(m => m.text.trim()).map(({ text, from, to, box }) => ({ text, from, to, box })), all = D.all.trim(); if (all) list.push({ text: all }); if (!list.length || F.old) return; if (!Object.values(S.agents).includes('ready')) return $('#tune').click();
+  const b = $('#send'), name = F.name, was = D; b.disabled = true; try { const r = await api(`films/${name}/note`, { notes: list, agent: S.agents[F.agent] === 'ready' ? F.agent : S.agents.claude === 'ready' ? 'claude' : 'codex' }); left = false; D = { notes: [], all: '', seen: was.seen }; A = null; store(); $('#msg').value = ''; await refresh(); if (F?.name === name) await select(name, true) } catch (x) { count(); $('#feed').prepend(el('p', 'l fail', x.message)) } };
+$('#msg').oninput = () => { D.all = $('#msg').value; store(); count() }; $('#mark').onclick = () => markHere(); $('#ver').onchange = e => { const n = +e.target.value; e.target.blur(); pinned = null; select(F.name, true, n === S.films.find(f => f.name === F.name).version ? undefined : n) };
+$('#back').onclick = () => { const n = F.n; pinned = null; start(`films/${F.name}/back`, { version: n }) };
+// a click on the picture plays, a drag points at something on it
+{ const G = $('#stage'); let p = null, b = null; const pt = e => { const r = frame(); return r && [Math.min(1, Math.max(0, (e.clientX - r.x) / r.w)), Math.min(1, Math.max(0, (e.clientY - r.y) / r.h))] };
+  G.onpointerdown = e => { if (e.button || e.target === G || e.target === $('#wait') || !F) return; p = { x: e.clientX, y: e.clientY, at: pt(e), was: playing }; b = null; G.setPointerCapture(e.pointerId) };
+  G.onpointermove = e => { if (!p?.at || F.old || F.job || !F.dur || (!b && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 7)) return; if (!b) pause(); const q = pt(e); b = [Math.min(q[0], p.at[0]), Math.min(q[1], p.at[1]), Math.abs(q[0] - p.at[0]), Math.abs(q[1] - p.at[1])]; pen(b) };
+  G.onpointerup = () => { const was = p, q = b; p = b = null; if (!was) return; if (!q) return playing ? pause() : play(); if (q[2] < .01 || q[3] < .01) return pen(); if (A && t >= A.from && t <= A.to) { A.box = q; store(); pen(); write(A) } else { playing = was.was; markHere(q) } }; G.onpointercancel = () => { p = b = null; pen() } }
+$('#build').onclick = () => start(`films/${F.name}/build`, {}); $('#tunes').onclick = () => S.sound.codex === 'chatgpt' ? start(`films/${F.name}/sound`, {}) : $('#tune').click(); $('#share').onclick = () => { $('#dl').href = `/films/${F.name}/film.mp4`; $('#dl').download = F.name + '.mp4'; $('#exp').showModal() }; $('#dl').onclick = () => $('#exp').close(); document.querySelectorAll('[data-to]').forEach(b => b.onclick = () => { $('#exp').close(); sent = b.dataset.to; start(`films/${F.name}/export`, { to: sent }) });
+
+// the timeline: pull across the top to mark a part, pull a part's edge to change it, anywhere else moves through the film
+const T = $('#time'), sec = e => { const r = T.getBoundingClientRect(); return Math.min(F.dur, Math.max(0, (e.clientX - r.left - 20) / (r.width - 40) * F.dur)) }; let was = false, grip = null;
+const grab = e => { const r = T.getBoundingClientRect(), s = sec(e), near = 7 / (r.width - 40) * F.dur, l = [A, ...parts()].filter(m => m && parts().includes(m)); for (const m of l) for (const k of ['to', 'from']) if (Math.abs(m[k] - s) < near) return { m, k }; if (e.clientY - r.top > 24 || F.old || F.job) return null; const m = l.find(m => s >= m.from && s <= m.to); return m ? { m } : { from: s } };
+T.onpointerdown = e => { if (!F?.dur) return; was = playing; pause(); T.setPointerCapture(e.pointerId); grip = grab(e); if (grip?.m) { choose(grip.m); if (!grip.k) seek(grip.m.from) } else if (!grip) seek(sec(e)) };
+T.onpointermove = e => { if (!F?.dur) return; if (!T.hasPointerCapture(e.pointerId)) { const g = grab(e); T.style.cursor = g?.k ? 'ew-resize' : g?.m ? 'pointer' : g ? 'crosshair' : 'text'; return } const s = sec(e); if (!grip) return seek(s); if (grip.from !== undefined) { if (Math.abs(s - grip.from) > .08) { grip = { m: add({ from: Math.min(s, grip.from), to: Math.max(s, grip.from) }), k: s > grip.from ? 'to' : 'from', made: true } } return } if (!grip.k) return; const { m, k } = grip; m[k] = +(k === 'to' ? Math.max(m.from + .1, s) : Math.min(m.to - .1, s)).toFixed(3); seek(m[k]); const q = rows.get(m); if (q) q.go.textContent = span(m) };
+T.onpointerup = () => { const g = grip; grip = null; if (g?.k) { store(); if (g.made) { resume = false; write(g.m) } } else if (g?.from !== undefined) seek(g.from); else if (!g && was) play() };
+onkeydown = e => { if (/TEXTAREA|SELECT|INPUT/.test(e.target.tagName) || $('#exp').open || $('#snd').open || $('#dis').open || !F || !$('#make').hidden) { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) e.target.form?.requestSubmit(); return } const s = 1 / F.fps; if (e.key === ' ') { if (e.target.tagName === 'BUTTON' && e.target.id !== 'play') return; e.preventDefault(); playing ? pause() : play() } else if (e.key.toLowerCase() === 'n' && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); markHere() } else if (/^Arrow(Left|Right)$/.test(e.key)) { e.preventDefault(); if (playing) pause(); seek((Math.round(t / s) + (e.key === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? 10 : 1)) * s) } };
+onresize = () => { draw(); pen() }; onhashchange = () => select(location.hash.slice(1)); document.fonts.ready.then(draw);
+await refresh(); if (location.hash.length < 2 && S.films.length) location.hash = S.films[0].name; else select(location.hash.slice(1)); paint();
+</script>
+</body>
+</html>

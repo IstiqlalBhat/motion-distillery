@@ -1,0 +1,9 @@
+name: It does not run
+description: Setup, the studio or a command fails
+body:
+  - type: textarea
+    attributes: { label: What you ran and what it said }
+    validations: { required: true }
+  - type: input
+    attributes: { label: System, placeholder: "macOS 26, Apple silicon, Docker" }
+    validations: { required: true }

@@ -1,0 +1,13 @@
+name: A film went wrong
+description: Something in a finished film looks, reads or sounds bad
+body:
+  - type: textarea
+    attributes: { label: The brief, description: What you asked for }
+    validations: { required: true }
+  - type: textarea
+    attributes: { label: What is wrong, and when, placeholder: "3.2 to 5 s: the line leaves before it can be read" }
+    validations: { required: true }
+  - type: input
+    attributes: { label: Agents and care, placeholder: "Claude for the picture, Codex for the sound, best" }
+  - type: textarea
+    attributes: { label: Clip or contact sheet, description: "node engine/cli.mjs strip films/x 3.2 5" }

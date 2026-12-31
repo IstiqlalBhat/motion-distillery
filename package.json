@@ -1,0 +1,18 @@
+{
+  "name": "distillery",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "start": "node engine/cli.mjs app",
+    "test": "node --test tests/engine.test.mjs",
+    "example": "node scripts/example.mjs"
+  },
+  "engines": {
+    "node": ">=20.6"
+  },
+  "description": "Describe a film. Agents direct, animate and score it, and the engine checks the result.",
+  "license": "AGPL-3.0-only",
+  "repository": "github:IstiqlalBhat/motion-distillery"
+}

@@ -1,0 +1,20 @@
+{
+  "name": "distillery-engine",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Motion engine: live glyph geometry, sub-frame motion blur, 3D camera, measured review",
+  "bin": {
+    "distill": "./cli.mjs"
+  },
+  "dependencies": {
+    "canvaskit-wasm": "0.42.0",
+    "harfbuzzjs": "1.6.4",
+    "sculta-3d": "0.6.0",
+    "three": "0.188.0"
+  },
+  "optionalDependencies": {
+    "@openai/codex": "0.180.0"
+  },
+  "license": "AGPL-3.0-only"
+}

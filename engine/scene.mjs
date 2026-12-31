@@ -1,0 +1,33 @@
+// Living pictures on the film's line, drawn by code: a planet turning, a dial moving, tissue beating. Each is a small GLSL file.
+// Those in engine/scenes ship; a film can have its own in films/x/scenes. A headless Chrome draws them, without a GPU, into a sequence the film plays with k.seq().
+import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { spawnSync } from 'node:child_process'; import { browser, open } from './take.mjs'; import { line } from './line.mjs'; import { arc, use } from './kit/horizon.js';
+const HERE = path.dirname(fileURLToPath(import.meta.url)), SHIP = path.join(HERE, 'scenes'), rgb = h => [0, 2, 4].map(i => (parseInt(h.replace('#', '').slice(i, i + 2), 16) / 255) ** 2.2);
+export const scenes = film => Object.fromEntries([SHIP, film && path.join(film, 'scenes')].filter(d => d && fs.existsSync(d)).flatMap(d => fs.readdirSync(d).filter(f => /^[a-z0-9-]+\.glsl$/.test(f)).map(f => [f.slice(0, -5), path.join(d, f)])));
+export const about = f => /^\/\/ ?(.*)/.exec(fs.readFileSync(f, 'utf8'))?.[1] || '';
+// Runs in the page: one program, drawn frame by frame
+const PAGE = () => {
+  const c = document.createElement('canvas'), g = c.getContext('webgl2', { preserveDrawingBuffer: true, antialias: false }); if (!g) return; let P, L;
+  window.build = (vs, fs, w, h) => { c.width = w; c.height = h; g.viewport(0, 0, w, h); const mk = (t, s) => { const o = g.createShader(t); g.shaderSource(o, s); g.compileShader(o); if (!g.getShaderParameter(o, g.COMPILE_STATUS)) throw Error(g.getShaderInfoLog(o)); return o }; const p = g.createProgram(); g.attachShader(p, mk(g.VERTEX_SHADER, vs)); g.attachShader(p, mk(g.FRAGMENT_SHADER, fs)); g.linkProgram(p); if (!g.getProgramParameter(p, g.LINK_STATUS)) throw Error(g.getProgramInfoLog(p)); g.useProgram(P = p); L = {} };
+  window.draw = async (o, ints) => { for (const [k, v] of Object.entries(o)) { const l = L[k] ??= g.getUniformLocation(P, k); if (l === null) continue; if (Array.isArray(v)) g['uniform' + v.length + 'fv'](l, v); else ints.includes(k) ? g.uniform1i(l, v) : g.uniform1f(l, v) } g.drawArrays(g.TRIANGLES, 0, 3); g.finish(); const b = await new Promise(ok => c.toBlob(ok, 'image/webp', .93)); return await new Promise(ok => { const r = new FileReader; r.onload = () => ok(r.result.split(',')[1]); r.readAsDataURL(b) }) }; window.ready = true;
+};
+/** Which picture of the song this is for, so its length and its traveller's way are never worked out by hand. cut: 0 for the first, or last. way: where the traveller stands when the film starts and when the music stops; it goes on out of the frame under the last picture */
+export async function place(film, cut, way = [.04, .72], out = 1.05) {
+  const f = path.join(path.resolve(film), 'music.js'); if (!fs.existsSync(f)) throw Error('Write score.py and run cli.mjs music first: it says how long each picture stays'); let m; try { m = JSON.parse(fs.readFileSync(f, 'utf8').split('export default ')[1].trim().replace(/;$/, '')) } catch { throw Error('music.js is not as score.py writes it. Run cli.mjs music again') } const c = m.cuts, // read, never run: this can happen outside the film's room
+    stop = m.sections[1].from; if (!c) throw Error('This song has no cuts. It is not written with swell.py');
+  if (cut === 'last') return { secs: m.dur - stop, u: [way[1], out] }; const i = +cut; if (!Number.isInteger(i) || i < 0 || i >= c.length) throw Error(`--cut is 0 to ${c.length - 1}, or last`); const at = t => +(way[0] + (way[1] - way[0]) * t / stop).toFixed(4), z = c[i + 1] ?? stop; return { secs: z - c[i], u: [at(c[i]), at(z)] };
+}
+/** jobs: [{ scene, name, secs, u: [from, to], from: seconds already gone, colours: '#a,#b,#c', seed, samples, grain }] → art/worlds/<name>/0000.webp. look: one frame a job, into a sheet */
+export async function bake(film, jobs, { w = 1920, h = 1080, fps = 25, look = 0, log = () => { } } = {}) {
+  film = path.resolve(film); const all = scenes(film), pre = fs.readFileSync(path.join(SHIP, '_prelude.glsl'), 'utf8'), offset = pre.split('\n').length, SAG = .0928 * w, r = ((w / 2) ** 2 + SAG ** 2) / (2 * SAG) / h, own = line(film), made = []; use(own && (own.line || [.5, .5, .5])); const g = arc({ w, h }), C = [(g.cx - w / 2) / h, .5 - g.cy / h, g.r / h], b = browser(['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']);
+  try {
+    const p = await open(b, 'about:blank', { w: 200, h: 200, idle: 200 }); await p.ev(PAGE); if (!await p.ev(() => window.ready)) throw Error('This Chrome cannot draw scenes');
+    const vs = '#version 300 es\nvoid main(){ vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(p * 2. - 1., 0., 1.); }';
+    for (const j of jobs) {
+      const f = all[j.scene]; if (!f) throw Error(`There is no scene called ${j.scene}. There is: ${Object.keys(all).join(', ')}`); if (!/^[a-z0-9-]+$/.test(j.name)) throw Error('Give the picture a short name in small letters');
+      try { await p.ev((v, f, w, h) => window.build(v, f, w, h), vs, pre + '\n' + fs.readFileSync(f, 'utf8'), w, h) } catch (e) { throw Error(`${path.relative(process.cwd(), f)} does not compile:\n` + e.message.replace(/ERROR: 0:(\d+)/g, (_, n) => `line ${n - offset}`).split('\n').filter(l => !/^\s+at /.test(l)).slice(0, 8).join('\n')) }
+      const some = +/^\/\/ samples: (\d)/m.exec(fs.readFileSync(f, 'utf8'))?.[1] || 4, secs = +(j.secs || 1), n = look ? look : Math.max(2, Math.ceil(secs * fps) + 1), [u0, u1] = j.u || [.35, .6], col = String(j.colours || '').split(',').map(s => s.trim()), dir = look ? path.join(film, 'art/worlds/.look', j.name) : path.join(film, 'art/worlds', j.name); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true }); const t0 = Date.now();
+      for (let i = 0; i < n; i++) { const k = i / (n - 1 || 1), t = (j.from || 0) + k * secs, step = 1 / fps; const o = { res: [w, h], T0: t, U0: u0 + (u1 - u0) * k, dT: step * .5, dU: (u1 - u0) / secs * step * .5, seed: j.seed || 1, frame: i % 97 + 1, grainy: j.grain ?? .35, R: r, C, W: w / h, many: j.samples || some }; ['ca', 'cb', 'cc'].forEach((c, q) => { const on = /^#?[0-9a-f]{6}$/i.test(col[q] || ''); o[c] = on ? rgb(col[q]) : [0, 0, 0]; o['k' + c[1]] = on ? 1 : 0 }); fs.writeFileSync(path.join(dir, String(i).padStart(4, '0') + '.webp'), Buffer.from(await p.ev((o, q) => window.draw(o, q), o, ['many']), 'base64')); if (i % 10 === 9) log('pct', String(i / n)) }
+      made.push({ name: j.name, scene: j.scene, frames: n, ms: Math.round((Date.now() - t0) / n), dir });
+    }
+  } finally { await b.close() } return made;
+}

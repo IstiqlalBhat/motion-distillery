@@ -1,0 +1,22 @@
+# docker compose up, then open http://127.0.0.1:4321
+services:
+  studio:
+    build: .
+    image: distillery
+    ports: ["127.0.0.1:${DISTILL_PORT:-4321}:${DISTILL_PORT:-4321}"] # this machine only
+    environment:
+      DISTILL_PORT: ${DISTILL_PORT:-4321}
+      # 1 offers "Sign in with ChatGPT", for personal use. Leave it out of anything sold until OpenAI has approved the product.
+      DISTILL_CHATGPT: ${DISTILL_CHATGPT:-}
+      # 0 takes videos as files only. Many sites forbid downloading, so switch links off in anything sold.
+      DISTILL_LINKS: ${DISTILL_LINKS:-}
+    env_file: [{ path: distillery.env, required: false }] # your own keys and tokens, kept out of Git and out of the image
+    volumes:
+      - films:/app/films
+      - accounts:/home/studio
+      - work:/app/work
+    init: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true", "seccomp:scripts/seccomp.json"]
+    restart: unless-stopped
+volumes: { films: {}, accounts: {}, work: {} }

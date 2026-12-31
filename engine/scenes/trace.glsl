@@ -1,0 +1,11 @@
+// A line being drawn on paper: the ink is there up to u, wet at the end, a pen above it with its shadow. ca: paper, cb: ink
+// lens: macro
+// tall: 1
+vec3 scene(vec2 p){
+  vec3 paper = pick(ca, ka, vec3(.83, .77, .66)), ink = pick(cb, kb, vec3(.03, .05, .12)); vec2 l = line(p); float s = along(); float fib = fbm(p * vec2(60., 160.), 4), tooth = fbm(p * 330., 2), big = fbm(p * 2.5, 3); vec2 light = vec2(-.7, .5); float lum = .82 + .22 * dot(p, light) + .12 * (fib - .5) + .16 * (tooth - .5) + .08 * (big - .5); vec3 c = paper * lum;
+  vec2 g = p * 18.; vec2 gd = abs(fract(g) - .5) / 18.; c = mix(c, paper * vec3(.55, .72, .8) * lum, .34 * (1. - smoothstep(.0004, .0013, .5 / 18. - max(gd.x, gd.y))));
+  for (int i = 1; i < 6; i++){ float y = -float(i) * .062, k = l.y - y + .0015 * (noise(vec2(l.x * 60., i)) - .5); float on = smoothstep(.02, -.02, l.x - (1.2)); c = mix(c, ink * 1.6 + .12, on * .5 * fill(abs(k) - .0009, .0012) * (.5 + .5 * tooth)); }
+  float wob = .0016 * (fbm(vec2(l.x * 45., 1.), 3) - .5), th = .0052 + .0022 * noise(vec2(l.x * 14., 4.)); float d = abs(l.y - wob) - th, drawn = smoothstep(.001, -.001, l.x - s); float edge = fill(d + .004 * (tooth - .5), .0011), wet = exp(-(s - l.x) / .16) * drawn; vec3 k = ink * (.8 + .5 * tooth); c = mix(c, k, edge * drawn * .97); float hl = exp(-pow((l.y - wob - th * .35) / .0012, 2.)); c += edge * wet * hl * vec3(.8) * step(.45, noise(vec2(l.x * 160., 2.)));
+  vec2 q = stand(p, s); float ax = .62; vec2 dir = normalize(vec2(.52, 1.)); float along_ = dot(q, dir), off = dot(q, vec2(dir.y, -dir.x)); vec2 sd = normalize(vec2(1., .13)); float sa = dot(q, sd), so = dot(q, vec2(sd.y, -sd.x)); float wd = min(.0018 + max(sa, 0.) * .2, .05); c *= 1. - .62 * smoothstep(wd + .003 + sa * .1, wd - .003 - sa * .1, abs(so)) * step(0., sa) * exp(-sa * 1.1);
+  float r = along_ < .085 ? .0012 + along_ * .2 : along_ < .1 ? .0195 : .047; if (along_ > 0. && abs(off) < r + .003){ float x = off / r, sh = sqrt(max(0., 1. - x * x)); vec3 metal = along_ < .1 ? mix(vec3(.12), vec3(.95, .82, .55), pow(sh, 2.) * (.35 + .65 * smoothstep(-.5, -.1, -abs(x + .35)))) : vec3(.012, .014, .02) + .55 * exp(-pow((x + .45) / .1, 2.)) + .07 * exp(-pow((x - .6) / .16, 2.)); float slit = along_ < .06 ? smoothstep(.0009, .0004, abs(off)) : 0.; metal *= 1. - slit; c = mix(c, metal, fill(abs(off) - r)); }
+  return c * c * 1.15; }
