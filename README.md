@@ -3,16 +3,16 @@
 Describe a film. Claude directs and animates it, Codex writes its music, and the engine checks the result before you see it. What comes out is a 1080p60 MP4 with real motion blur, and the source to change it.
 
 <p align="center">
-  <a href="docs/films/openclaw.mp4"><img src="docs/media/openclaw.webp" width="880" alt="A film for OpenClaw. Its round red mascot wakes up, lands on the headline and builds a dashboard by hopping."></a>
+  <a href="https://cdn.jsdelivr.net/gh/IstiqlalBhat/motion-distillery@main/docs/films/living-pictures.mp4"><img src="docs/media/living-pictures.webp" width="880" alt="The sun, a leaf, the Moon, a porcelain plate and a green acorn share one horizon, under the words Everything has an edge. It ends on the name Distillery."></a>
 </p>
 
-<p align="center"><b>OpenClaw</b>, 30 seconds. Previews are silent, so <a href="docs/films/openclaw.mp4">watch it with sound</a>.</p>
+<p align="center"><b>Everything has an edge</b>, 15 seconds. Previews are silent, so <a href="https://cdn.jsdelivr.net/gh/IstiqlalBhat/motion-distillery@main/docs/films/living-pictures.mp4">watch it with sound</a>.</p>
 
-| [![A film for Hermes Agent, carried by a wing that writes](docs/media/hermes-agent.webp)](docs/films/hermes-agent.mp4) | [![A film for Supabase, where one database row carries the story](docs/media/supabase.webp)](docs/films/supabase.mp4) | [![Whole photographs replaced behind one line](docs/media/living-pictures.webp)](docs/films/living-pictures.mp4) |
+| [![A film for OpenClaw. Its round red mascot wakes up and builds a dashboard by hopping](docs/media/openclaw.webp)](https://cdn.jsdelivr.net/gh/IstiqlalBhat/motion-distillery@main/docs/films/openclaw.mp4) | [![A film for Hermes Agent, carried by a wing that writes](docs/media/hermes-agent.webp)](https://cdn.jsdelivr.net/gh/IstiqlalBhat/motion-distillery@main/docs/films/hermes-agent.mp4) | [![A film for Supabase, where one database row carries the story](docs/media/supabase.webp)](https://cdn.jsdelivr.net/gh/IstiqlalBhat/motion-distillery@main/docs/films/supabase.mp4) |
 |---|---|---|
-| **Hermes Agent**, 21 s. [Watch with sound](docs/films/hermes-agent.mp4) | **Supabase**, 31 s. [Watch with sound](docs/films/supabase.mp4), or [read its source](films/supabase) | **Living pictures**, 15 s. [Watch with sound](docs/films/living-pictures.mp4) |
+| **OpenClaw**, 30 s. [Watch with sound](https://cdn.jsdelivr.net/gh/IstiqlalBhat/motion-distillery@main/docs/films/openclaw.mp4) | **Hermes Agent**, 21 s. [Watch with sound](https://cdn.jsdelivr.net/gh/IstiqlalBhat/motion-distillery@main/docs/films/hermes-agent.mp4) | **Supabase**, 31 s. [Watch with sound](https://cdn.jsdelivr.net/gh/IstiqlalBhat/motion-distillery@main/docs/films/supabase.mp4), or [read its source](films/supabase) |
 
-Every one is drawn by code that Claude wrote. The studio made the Hermes film from a one-line brief, with music by Codex. Claude made the OpenClaw and Supabase films working with the engine in its repository, and put the last one together by hand to show a style. They are studies, made without the companies involved.
+Every one is drawn by code that Claude wrote. The first was put together by hand, by the Claude that built its style, to show what the style can do. The studio made the Hermes film from a one-line brief, with music by Codex. Claude made the OpenClaw and Supabase films working with the engine in its repository. The three product films are studies, made without the companies involved.
 
 **[See every film, including the ones that failed](docs/FILMS.md)**, with what was wrong with each.
 
@@ -21,7 +21,7 @@ Every one is drawn by code that Claude wrote. The studio made the Hermes film fr
 You need [Docker](https://docs.docker.com/get-started/get-docker/), about 8 GB of memory for it, and a Claude or OpenAI account.
 
 ```bash
-git clone https://github.com/IstiqlalBhat/motion-distillery
+git clone --depth 1 https://github.com/IstiqlalBhat/motion-distillery
 cd motion-distillery
 docker compose up --build
 ```
